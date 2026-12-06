@@ -3,6 +3,7 @@
 An enterprise-ready, fully automated Linux administration, system provisioning, and infrastructure observability platform designed for **WSL2 Ubuntu 24.04 LTS** and native Linux server environments.
 
 [![CI/CD Pipeline](https://github.com/Nile-droid/linux-admin-monitoring/actions/workflows/ci.yml/badge.svg)](https://github.com/Nile-droid/linux-admin-monitoring/actions)
+[![Live Demo](https://img.shields.io/badge/Live%20Web%20Console-Vercel-000000.svg?logo=vercel)](https://linux-admin-monitoring.vercel.app)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![ShellCheck](https://img.shields.io/badge/ShellCheck-Passing-brightgreen.svg)](https://www.shellcheck.net/)
 [![Docker](https://img.shields.io/badge/Docker-Compose%20v2-blue.svg)](https://docs.docker.com/compose/)
