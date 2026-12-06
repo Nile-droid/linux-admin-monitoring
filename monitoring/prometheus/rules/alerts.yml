@@ -1,0 +1,89 @@
+# ==============================================================================
+# Prometheus Alerting Rules for Linux System Administration & Infrastructure
+# ==============================================================================
+groups:
+  - name: linux_system_alerts
+    rules:
+      # ------------------------------------------------------------------------
+      # 1. High CPU Utilization Alert
+      # ------------------------------------------------------------------------
+      - alert: HighCPUUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) > 85
+        for: 2m
+        labels:
+          severity: warning
+          category: system-performance
+        annotations:
+          summary: "High CPU usage detected on {{ $labels.instance }}"
+          description: "CPU utilization is currently {{ $value | printf \"%.2f\" }}% (> 85%) for the last 2 minutes."
+          runbook: "Inspect runaway processes with 'top -c' or 'htop'."
+
+      # ------------------------------------------------------------------------
+      # 2. High Memory Utilization Alert
+      # ------------------------------------------------------------------------
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 2m
+        labels:
+          severity: warning
+          category: system-performance
+        annotations:
+          summary: "High Memory usage on {{ $labels.instance }}"
+          description: "Memory utilization is at {{ $value | printf \"%.2f\" }}% (> 85%) on instance {{ $labels.instance }}."
+          runbook: "Check memory-hungry processes using 'ps aux --sort=-%mem | head -n 10'."
+
+      # ------------------------------------------------------------------------
+      # 3. High Root Disk Usage Alert
+      # ------------------------------------------------------------------------
+      - alert: HighDiskUsage
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/",fstype!="rootfs"} / node_filesystem_size_bytes{mountpoint="/",fstype!="rootfs"})) * 100 > 80
+        for: 5m
+        labels:
+          severity: critical
+          category: storage
+        annotations:
+          summary: "Root filesystem partition filling up on {{ $labels.instance }}"
+          description: "Disk usage on mountpoint {{ $labels.mountpoint }} is {{ $value | printf \"%.2f\" }}% (> 80%)."
+          runbook: "Locate large files with 'du -sh /* 2>/dev/null | sort -rh | head -n 10' and clean log archives."
+
+      # ------------------------------------------------------------------------
+      # 4. Disk Will Fill In 4 Hours Prediction
+      # ------------------------------------------------------------------------
+      - alert: DiskWillFillIn4Hours
+        expr: predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[1h], 4 * 3600) < 0
+        for: 15m
+        labels:
+          severity: warning
+          category: storage
+        annotations:
+          summary: "Disk volume is filling rapidly on {{ $labels.instance }}"
+          description: "Based on the 1-hour trend, filesystem on {{ $labels.mountpoint }} is projected to run out of space within 4 hours."
+          runbook: "Identify rapid file generation in /var/log or /tmp."
+
+      # ------------------------------------------------------------------------
+      # 5. Elevated System Load Alert
+      # ------------------------------------------------------------------------
+      - alert: SystemLoadHigh
+        expr: node_load1 > (count by (instance) (node_cpu_seconds_total{mode="idle"}) * 2)
+        for: 3m
+        labels:
+          severity: warning
+          category: system-performance
+        annotations:
+          summary: "System 1-minute load average exceeds 2x CPU core capacity on {{ $labels.instance }}"
+          description: "Current 1-minute load is {{ $value | printf \"%.2f\" }}, exceeding 2x available cores."
+          runbook: "Check I/O wait with 'iostat -xz 1 5' and CPU load with 'uptime'."
+
+      # ------------------------------------------------------------------------
+      # 6. Node Exporter / Target Down Alert
+      # ------------------------------------------------------------------------
+      - alert: NodeExporterDown
+        expr: up{job="node-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: infrastructure-health
+        annotations:
+          summary: "Node Exporter instance is unreachable on {{ $labels.instance }}"
+          description: "Node Exporter metric endpoint on {{ $labels.instance }} has been unreachable for more than 1 minute."
+          runbook: "Check Docker container status with 'docker compose ps' and examine logs with 'docker compose logs node-exporter'."

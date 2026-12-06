@@ -1,0 +1,134 @@
+name: CI/CD Pipeline & Automated Validation
+
+on:
+  push:
+    branches: ["main", "master", "develop", "feature/*"]
+  pull_request:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+jobs:
+  # ============================================================================
+  # Job 1: Static Analysis, ShellCheck & Configuration Validation
+  # ============================================================================
+  lint-and-validate:
+    name: Code Quality & Syntax Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Linting Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck yamllint
+
+      - name: Run ShellCheck Static Analysis
+        run: |
+          echo "Running ShellCheck on all bash scripts and tests..."
+          shellcheck -x scripts/*.sh tests/*.sh
+
+      - name: Run Bash Syntax Checks (bash -n)
+        run: |
+          echo "Validating bash syntax with 'bash -n'..."
+          for file in scripts/*.sh tests/*.sh; do
+            echo "Checking: ${file}"
+            bash -n "${file}"
+          done
+
+      - name: Validate YAML Syntax (yamllint)
+        run: |
+          echo "Validating YAML file formatting..."
+          yamllint -d "{extends: relaxed, rules: {line-length: {max: 200}, document-start: disable}}" \
+            monitoring/docker-compose.yml \
+            monitoring/prometheus/prometheus.yml \
+            monitoring/prometheus/rules/alerts.yml \
+            monitoring/alertmanager/alertmanager.yml \
+            monitoring/grafana/provisioning/datasources/prometheus.yml \
+            monitoring/grafana/provisioning/dashboards/dashboards.yml
+
+      - name: Validate Prometheus Configuration & Alert Rules (promtool)
+        run: |
+          echo "Validating Prometheus rules with promtool container..."
+          docker run --rm --entrypoint /bin/promtool \
+            -v "${{ github.workspace }}/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v2.51.0 check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint /bin/promtool \
+            -v "${{ github.workspace }}/monitoring/prometheus/rules:/rules:ro" \
+            prom/prometheus:v2.51.0 check rules /rules/alerts.yml
+
+  # ============================================================================
+  # Job 2: Automated Unit & Integration Tests
+  # ============================================================================
+  test-suite:
+    name: System & Permission Automation Tests
+    runs-on: ubuntu-latest
+    needs: lint-and-validate
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set Executable Permissions
+        run: |
+          chmod +x scripts/*.sh tests/*.sh
+
+      - name: Run Automated Test Suite
+        run: |
+          ./tests/run_tests.sh
+
+      - name: Test Server Provisioning (Dry-Run Mode)
+        run: |
+          ./scripts/provision.sh --dry-run
+
+      - name: Test Health Diagnostic Telemetry (JSON format)
+        run: |
+          ./scripts/health-check.sh --json | jq .
+
+      - name: Test Backup Creation & Checksum Verification
+        run: |
+          ./scripts/backup.sh
+          LATEST_BACKUP=$(ls -t backups/backup-*.tar.gz | head -n1)
+          ./scripts/backup.sh --verify "${LATEST_BACKUP}"
+
+  # ============================================================================
+  # Job 3: Docker Observability Stack Deployment & Health Validation
+  # ============================================================================
+  docker-validation:
+    name: Monitoring Stack Deployment Verification
+    runs-on: ubuntu-latest
+    needs: lint-and-validate
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose Configuration
+        run: |
+          cd monitoring
+          docker compose config
+
+      - name: Start Monitoring Containers
+        run: |
+          cd monitoring
+          docker compose up -d
+          sleep 10
+          docker compose ps
+
+      - name: Verify Monitoring Health Endpoints
+        run: |
+          echo "Testing Prometheus health endpoint..."
+          curl --fail --retry 5 --retry-delay 3 -s http://localhost:9090/-/healthy
+          
+          echo -e "\nTesting Node Exporter metrics endpoint..."
+          curl --fail --retry 5 --retry-delay 3 -s http://localhost:9100/metrics | head -n 10
+          
+          echo -e "\nTesting Grafana health API..."
+          curl --fail --retry 5 --retry-delay 3 -s http://localhost:3000/api/health
+          
+          echo -e "\nTesting Alertmanager health endpoint..."
+          curl --fail --retry 5 --retry-delay 3 -s http://localhost:9093/-/healthy
+
+      - name: Teardown Stack
+        if: always()
+        run: |
+          cd monitoring
+          docker compose down -v

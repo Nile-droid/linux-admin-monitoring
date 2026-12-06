@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Automated Linux Server Provisioning, Observability & Infrastructure Management Console for WSL2 Ubuntu 24.04 and Production Linux Environments.">
+  <meta name="keywords" content="Linux Administration, Provisioning, Prometheus, Grafana, Docker, ShellCheck, CI/CD, DevOps, OpenSSH">
+  <meta name="author" content="Nilesh Mishra">
+  <title>LinuxSysOps | Infrastructure Automation & Observability Platform</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+  <!-- Top App Navigation Bar -->
+  <header class="top-nav" id="main-header">
+    <div class="nav-left">
+      <div class="brand-logo">
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+          <polyline points="7 8 10 11 7 14"></polyline>
+          <line x1="12" y1="14" x2="16" y2="14"></line>
+        </svg>
+        <div class="brand-text">
+          <span class="brand-title">Linux<span class="brand-accent">SysOps</span></span>
+          <span class="brand-tagline">Automated Provisioning & Telemetry</span>
+        </div>
+      </div>
+      <div class="system-status-chip" id="system-status-chip">
+        <span class="status-pulse-dot"></span>
+        <span class="status-text" id="status-chip-text">Ubuntu 24.04 LTS (WSL2) • Operational</span>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <div class="telemetry-timer" id="telemetry-timer">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span>Refreshed <span id="last-refresh-time">just now</span></span>
+      </div>
+      <button class="btn btn-secondary btn-sm" id="btn-toggle-telemetry" title="Toggle Real-Time Telemetry Simulation">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="6" y="4" width="4" height="16"></rect>
+          <rect x="14" y="4" width="4" height="16"></rect>
+        </svg>
+        <span id="btn-telemetry-text">Pause Feed</span>
+      </button>
+      <button class="btn btn-primary btn-sm" id="btn-quick-run-tests">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 11 12 14 22 4"></polyline>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+        </svg>
+        <span>Run All Tests</span>
+      </button>
+      <a href="https://github.com/nileshboy36/linux-admin-monitoring" target="_blank" rel="noopener" class="btn btn-ghost btn-icon" id="btn-github-link" title="View Source on GitHub">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Container with Sidebar + Content -->
+  <div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="app-sidebar" id="app-sidebar">
+      <nav class="sidebar-menu">
+        <div class="menu-section-title">CONTROL CENTER</div>
+        <button class="nav-item active" data-tab="tab-overview" id="nav-btn-overview">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          <span>Dashboard Overview</span>
+        </button>
+
+        <button class="nav-item" data-tab="tab-terminal" id="nav-btn-terminal">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="4 17 10 11 4 5"></polyline>
+            <line x1="12" y1="19" x2="20" y2="19"></line>
+          </svg>
+          <span>Command Terminal</span>
+          <span class="badge badge-accent">Live</span>
+        </button>
+
+        <button class="nav-item" data-tab="tab-rbac" id="nav-btn-rbac">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>RBAC & Permissions</span>
+        </button>
+
+        <div class="menu-section-title">OBSERVABILITY & STACK</div>
+        <button class="nav-item" data-tab="tab-monitoring" id="nav-btn-monitoring">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span>Prometheus & Alerts</span>
+          <span class="badge badge-success">6 Rules</span>
+        </button>
+
+        <button class="nav-item" data-tab="tab-docker" id="nav-btn-docker">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 17h20v2a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4v-2z"></path>
+            <path d="M4 17V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9"></path>
+            <rect x="7" y="10" width="2" height="3"></rect>
+            <rect x="11" y="10" width="2" height="3"></rect>
+            <rect x="15" y="10" width="2" height="3"></rect>
+          </svg>
+          <span>Docker Containers</span>
+          <span class="badge badge-info">4 Active</span>
+        </button>
+
+        <button class="nav-item" data-tab="tab-backups" id="nav-btn-backups">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Backup & Integrity</span>
+        </button>
+
+        <div class="menu-section-title">KNOWLEDGE & RUNBOOKS</div>
+        <button class="nav-item" data-tab="tab-docs" id="nav-btn-docs">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span>Docs & Guides</span>
+          <span class="badge badge-muted">11 Guides</span>
+        </button>
+
+        <button class="nav-item" data-tab="tab-interview" id="nav-btn-interview">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polygon points="10 8 16 12 10 16 10 8"></polygon>
+          </svg>
+          <span>Interview Demo Playbook</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="ci-status-box">
+          <div class="ci-title">
+            <span class="ci-dot"></span>
+            <span>GitHub Actions CI</span>
+          </div>
+          <div class="ci-details">3 Jobs Passing • Multi-Stage</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="app-main" id="app-main-content">
+      
+      <!-- ===================================================================
+           TAB 1: DASHBOARD OVERVIEW
+      ==================================================================== -->
+      <section class="tab-pane active" id="tab-overview">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Infrastructure Health & Real-Time Telemetry</h1>
+            <p class="page-subtitle">Continuous system observability, load averages, and health diagnostic thresholds</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btn-run-health-check">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
+              <span>Execute Health Diagnostic</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Metric Stat Cards Grid -->
+        <div class="stats-grid">
+          <!-- CPU Load Card -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">CPU UTILIZATION</span>
+              <span class="stat-icon-wrapper icon-cpu">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect>
+                  <rect x="9" y="9" width="6" height="6"></rect>
+                  <line x1="9" y1="1" x2="9" y2="4"></line>
+                  <line x1="15" y1="1" x2="15" y2="4"></line>
+                  <line x1="9" y1="20" x2="9" y2="23"></line>
+                  <line x1="15" y1="20" x2="15" y2="23"></line>
+                  <line x1="20" y1="9" x2="23" y2="9"></line>
+                  <line x1="20" y1="14" x2="23" y2="14"></line>
+                  <line x1="1" y1="9" x2="4" y2="9"></line>
+                  <line x1="1" y1="14" x2="4" y2="14"></line>
+                </svg>
+              </span>
+            </div>
+            <div class="stat-main">
+              <span class="stat-value" id="val-cpu-pct">18.4%</span>
+              <span class="stat-badge badge-success" id="badge-cpu-status">Normal</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill fill-cpu" id="bar-cpu" style="width: 18.4%;"></div>
+            </div>
+            <div class="stat-footer">
+              <span>Load: <strong id="val-cpu-load">0.24, 0.38, 0.42</strong></span>
+              <span>Threshold: <strong>85%</strong></span>
+            </div>
+          </div>
+
+          <!-- Memory Usage Card -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">MEMORY ALLOCATION</span>
+              <span class="stat-icon-wrapper icon-ram">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 2v20M18 2v20M2 6h20M2 18h20"></path>
+                </svg>
+              </span>
+            </div>
+            <div class="stat-main">
+              <span class="stat-value" id="val-ram-pct">42.8%</span>
+              <span class="stat-badge badge-success" id="badge-ram-status">Normal</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill fill-ram" id="bar-ram" style="width: 42.8%;"></div>
+            </div>
+            <div class="stat-footer">
+              <span>Used: <strong id="val-ram-mb">3,420 / 7,980 MB</strong></span>
+              <span>Available: <strong id="val-ram-avail">4,560 MB</strong></span>
+            </div>
+          </div>
+
+          <!-- Root Storage Card -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">ROOT STORAGE (/)</span>
+              <span class="stat-icon-wrapper icon-disk">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                  <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                  <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                </svg>
+              </span>
+            </div>
+            <div class="stat-main">
+              <span class="stat-value" id="val-disk-pct">34.2%</span>
+              <span class="stat-badge badge-success" id="badge-disk-status">Healthy</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill fill-disk" id="bar-disk" style="width: 34.2%;"></div>
+            </div>
+            <div class="stat-footer">
+              <span>Used: <strong id="val-disk-gb">42.1 / 123.5 GB</strong></span>
+              <span>Free: <strong id="val-disk-free">81.4 GB</strong></span>
+            </div>
+          </div>
+
+          <!-- Network & Port Card -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">SECURITY & SERVICES</span>
+              <span class="stat-icon-wrapper icon-net">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+                  <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+                  <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                  <line x1="6" y1="18" x2="6.01" y2="18"></line>
+                </svg>
+              </span>
+            </div>
+            <div class="stat-main">
+              <span class="stat-value" id="val-ports-open">4 Ports</span>
+              <span class="stat-badge badge-info">Hardened SSH</span>
+            </div>
+            <div class="service-chips-row">
+              <span class="chip chip-ok">SSH :22</span>
+              <span class="chip chip-ok">Prom :9090</span>
+              <span class="chip chip-ok">Node :9100</span>
+              <span class="chip chip-ok">Graf :3000</span>
+            </div>
+            <div class="stat-footer">
+              <span>Firewall: <strong>UFW Active</strong></span>
+              <span>Root Login: <strong class="text-danger">Disabled (No)</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetry Graphs and Architecture Section -->
+        <div class="grid-two-column">
+          <!-- Real-Time Activity Visualizer -->
+          <div class="glass-card">
+            <div class="card-title-row">
+              <div class="card-title-group">
+                <h3 class="card-title">Live Resource Telemetry Sparklines</h3>
+                <p class="card-subtitle">Real-time sampled telemetry updates every 3 seconds</p>
+              </div>
+              <div class="chart-legend">
+                <span class="legend-item"><span class="legend-color color-cpu"></span> CPU %</span>
+                <span class="legend-item"><span class="legend-color color-ram"></span> RAM %</span>
+              </div>
+            </div>
+            <div class="canvas-container">
+              <canvas id="telemetry-canvas" width="600" height="200"></canvas>
+            </div>
+            <div class="telemetry-stats-footer">
+              <div class="mini-stat">
+                <span class="mini-label">Min / Max CPU (1h)</span>
+                <span class="mini-value">4.2% / 68.7%</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Swap Activity</span>
+                <span class="mini-value">0 MB (0% Used)</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Kernel Context Switches</span>
+                <span class="mini-value">1,420 / sec</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- System Quick Audit & Integrity Checklist -->
+          <div class="glass-card">
+            <div class="card-title-row">
+              <div class="card-title-group">
+                <h3 class="card-title">System Verification Status</h3>
+                <p class="card-subtitle">Automated checks against defined infrastructure standards</p>
+              </div>
+              <span class="badge badge-success" id="overall-health-badge">100% Passing</span>
+            </div>
+            
+            <div class="verification-list">
+              <div class="verification-item">
+                <div class="v-icon v-pass">✓</div>
+                <div class="v-content">
+                  <div class="v-title">Idempotent User & Group Provisioning</div>
+                  <div class="v-desc">linuxadmin (sudo), devuser (developers), audituser (auditors) validated</div>
+                </div>
+                <span class="v-tag">Passed</span>
+              </div>
+
+              <div class="verification-item">
+                <div class="v-icon v-pass">✓</div>
+                <div class="v-content">
+                  <div class="v-title">SGID Group Collaboration (chmod 2775)</div>
+                  <div class="v-desc">/opt/linux-admin-monitoring/shared enforces sysadmins group inheritance</div>
+                </div>
+                <span class="v-tag">Passed</span>
+              </div>
+
+              <div class="verification-item">
+                <div class="v-icon v-pass">✓</div>
+                <div class="v-content">
+                  <div class="v-title">OpenSSH Security Hardening</div>
+                  <div class="v-desc">PermitRootLogin=no, MaxAuthTries=3, ED25519 key auth enforced</div>
+                </div>
+                <span class="v-tag">Hardened</span>
+              </div>
+
+              <div class="verification-item">
+                <div class="v-icon v-pass">✓</div>
+                <div class="v-content">
+                  <div class="v-title">Backup Checksum & Key Protection</div>
+                  <div class="v-desc">SHA-256 digests generated, private keys strictly excluded, 5-gen retention</div>
+                </div>
+                <span class="v-tag">Secure</span>
+              </div>
+
+              <div class="verification-item">
+                <div class="v-icon v-pass">✓</div>
+                <div class="v-content">
+                  <div class="v-title">Prometheus Rules & Promtool Validation</div>
+                  <div class="v-desc">6 Alert rules syntactically validated with zero warnings or errors</div>
+                </div>
+                <span class="v-tag">Active</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Terminal Runner Shortcuts -->
+        <div class="glass-card mt-4">
+          <div class="card-title-row">
+            <div>
+              <h3 class="card-title">Operational Quick Commands</h3>
+              <p class="card-subtitle">Execute automation scripts with real-time streaming terminal output</p>
+            </div>
+          </div>
+          <div class="quick-commands-grid">
+            <button class="cmd-pill-btn" data-cmd="provision-dry-run">
+              <span class="cmd-badge">DRY RUN</span>
+              <span class="cmd-text">./scripts/provision.sh --dry-run</span>
+            </button>
+            <button class="cmd-pill-btn" data-cmd="health-check">
+              <span class="cmd-badge">HEALTH</span>
+              <span class="cmd-text">./scripts/health-check.sh</span>
+            </button>
+            <button class="cmd-pill-btn" data-cmd="health-json">
+              <span class="cmd-badge">JSON</span>
+              <span class="cmd-text">./scripts/health-check.sh --json</span>
+            </button>
+            <button class="cmd-pill-btn" data-cmd="ssh-check">
+              <span class="cmd-badge">SSH</span>
+              <span class="cmd-text">./scripts/ssh-setup.sh --check</span>
+            </button>
+            <button class="cmd-pill-btn" data-cmd="backup">
+              <span class="cmd-badge">BACKUP</span>
+              <span class="cmd-text">./scripts/backup.sh</span>
+            </button>
+            <button class="cmd-pill-btn" data-cmd="tests">
+              <span class="cmd-badge">TEST SUITE</span>
+              <span class="cmd-text">./tests/run_tests.sh</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           TAB 2: INTERACTIVE COMMAND TERMINAL
+      ==================================================================== -->
+      <section class="tab-pane" id="tab-terminal">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Interactive Automation Terminal</h1>
+            <p class="page-subtitle">Simulate and execute bash automation commands with structured ANSI colored output</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary btn-sm" id="btn-clear-terminal">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              <span>Clear Terminal</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Terminal Window Mockup -->
+        <div class="terminal-container">
+          <div class="terminal-titlebar">
+            <div class="terminal-dots">
+              <span class="dot dot-red"></span>
+              <span class="dot dot-yellow"></span>
+              <span class="dot dot-green"></span>
+            </div>
+            <div class="terminal-title" id="terminal-title-text">
+              linuxadmin@ubuntu-wsl: ~/linux-admin-monitoring (bash)
+            </div>
+            <div class="terminal-actions">
+              <button class="terminal-copy-btn" id="btn-copy-terminal" title="Copy output">Copy</button>
+            </div>
+          </div>
+
+          <div class="terminal-body" id="terminal-output" tabindex="0">
+            <!-- Simulated console logs go here -->
+            <div class="term-line term-dim">LinuxSysOps Automation Suite Terminal v1.0.0 (GNU Bash 5.2.21)</div>
+            <div class="term-line term-dim">Type a command below or click a quick action to execute.</div>
+            <div class="term-line">&nbsp;</div>
+            <div class="term-line"><span class="term-prompt">linuxadmin@ubuntu-wsl:~$</span> <span class="term-cmd">./tests/run_tests.sh</span></div>
+            <div class="term-line term-blue">================================================================================</div>
+            <div class="term-line term-bold term-blue"> Executing Complete Automated Test Suite</div>
+            <div class="term-line term-blue">================================================================================</div>
+            <div class="term-line"><span class="term-info">[INFO ]</span> Executing test suite: test_provision.sh...</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> Syntax check: scripts/common.sh</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> Syntax check: scripts/provision.sh</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> Config file exists: config/users.conf</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> Config file exists: config/directories.conf</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> config/users.conf contains valid definitions (3 users defined)</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> provision.sh --dry-run flag executes successfully</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> Target group 'sysadmins' defined in config</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> Target group 'developers' defined in config</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> Target group 'auditors' defined in config</div>
+            <div class="term-line"><span class="term-success">&gt;&gt;&gt; Suite test_provision.sh PASSED (10/10)</span></div>
+            <div class="term-line">&nbsp;</div>
+            <div class="term-line"><span class="term-info">[INFO ]</span> Executing test suite: test_health_check.sh...</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> health-check.sh with 99% thresholds passes</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> health-check.sh --json produces valid JSON</div>
+            <div class="term-line"><span class="term-success">&gt;&gt;&gt; Suite test_health_check.sh PASSED (10/10)</span></div>
+            <div class="term-line">&nbsp;</div>
+            <div class="term-line"><span class="term-info">[INFO ]</span> Executing test suite: test_permissions.sh...</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> SGID directory correctly retains special 2775 permission mode</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> New file inside SGID automatically inherited parent group</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> SSH ~/.ssh directory (0700) and authorized_keys (0600) rules validated</div>
+            <div class="term-line"><span class="term-success">[PASS]</span> backup.sh explicitly excludes SSH private keys from archives</div>
+            <div class="term-line"><span class="term-success">&gt;&gt;&gt; Suite test_permissions.sh PASSED (9/9)</span></div>
+            <div class="term-line">&nbsp;</div>
+            <div class="term-line term-cyan">ALL 4 TEST SUITES PASSED SUCCESSFULLY! (100% Pass Rate)</div>
+          </div>
+
+          <div class="terminal-input-bar">
+            <span class="term-prompt">linuxadmin@ubuntu-wsl:~$</span>
+            <input type="text" class="term-input" id="terminal-input" placeholder="Enter command (e.g. ./scripts/health-check.sh, make help, ./scripts/provision.sh --dry-run)..." autocomplete="off" spellcheck="false">
+            <button class="btn btn-primary btn-sm" id="btn-exec-terminal">Run</button>
+          </div>
+        </div>
+
+        <!-- Terminal Presets -->
+        <div class="terminal-presets-panel">
+          <span class="preset-label">Script Runners:</span>
+          <button class="btn btn-secondary btn-xs preset-btn" data-run="provision-dry">provision.sh --dry-run</button>
+          <button class="btn btn-secondary btn-xs preset-btn" data-run="provision-check">provision.sh --check</button>
+          <button class="btn btn-secondary btn-xs preset-btn" data-run="health">health-check.sh</button>
+          <button class="btn btn-secondary btn-xs preset-btn" data-run="health-json">health-check.sh --json</button>
+          <button class="btn btn-secondary btn-xs preset-btn" data-run="ssh-check">ssh-setup.sh --check</button>
+          <button class="btn btn-secondary btn-xs preset-btn" data-run="ssh-keys">ssh-setup.sh --key-instructions</button>
+          <button class="btn btn-secondary btn-xs preset-btn" data-run="backup">backup.sh</button>
+          <button class="btn btn-secondary btn-xs preset-btn" data-run="tests">run_tests.sh</button>
+          <button class="btn btn-secondary btn-xs preset-btn" data-run="make-help">make help</button>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           TAB 3: RBAC & PERMISSIONS VISUALIZER
+      ==================================================================== -->
+      <section class="tab-pane" id="tab-rbac">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Role-Based Access Control (RBAC) & SGID Architecture</h1>
+            <p class="page-subtitle">Declarative user profiles, permission masks, and group ownership inheritance</p>
+          </div>
+        </div>
+
+        <!-- Users Table -->
+        <div class="glass-card mb-4">
+          <div class="card-title-row">
+            <div>
+              <h3 class="card-title">Provisioned System Users (config/users.conf)</h3>
+              <p class="card-subtitle">Format: USERNAME : PRIMARY_GROUP : SUPPLEMENTARY_GROUPS : HOME_DIR : SHELL : DESCRIPTION</p>
+            </div>
+            <span class="badge badge-accent">3 Configured Accounts</span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Primary Group</th>
+                  <th>Supplementary Groups</th>
+                  <th>Home Directory</th>
+                  <th>Login Shell</th>
+                  <th>Role & Description</th>
+                  <th>Privilege Level</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code class="code-highlight">linuxadmin</code></td>
+                  <td><span class="badge badge-primary">sysadmins</span></td>
+                  <td><span class="badge badge-warning">sudo</span></td>
+                  <td><code>/home/linuxadmin</code></td>
+                  <td><code>/bin/bash</code></td>
+                  <td>Linux System Administrator</td>
+                  <td><span class="chip chip-warn">Root / Sudo</span></td>
+                </tr>
+                <tr>
+                  <td><code class="code-highlight">devuser</code></td>
+                  <td><span class="badge badge-info">developers</span></td>
+                  <td><span class="text-muted">None</span></td>
+                  <td><code>/home/devuser</code></td>
+                  <td><code>/bin/bash</code></td>
+                  <td>Application Developer</td>
+                  <td><span class="chip chip-ok">Standard User</span></td>
+                </tr>
+                <tr>
+                  <td><code class="code-highlight">audituser</code></td>
+                  <td><span class="badge badge-secondary">auditors</span></td>
+                  <td><span class="text-muted">None</span></td>
+                  <td><code>/home/audituser</code></td>
+                  <td><code>/bin/bash</code></td>
+                  <td>Security & Compliance Auditor</td>
+                  <td><span class="chip chip-muted">Read-Only Audit</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Directories Table with SGID Visualization -->
+        <div class="glass-card mb-4">
+          <div class="card-title-row">
+            <div>
+              <h3 class="card-title">Managed Directories & Permission Profiles (config/directories.conf)</h3>
+              <p class="card-subtitle">Format: DIRECTORY_PATH : OWNER : GROUP : PERMISSIONS : PURPOSE</p>
+            </div>
+            <span class="badge badge-info">SGID Enabled</span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Directory Path</th>
+                  <th>Owner</th>
+                  <th>Group</th>
+                  <th>Permissions</th>
+                  <th>Mode Bits</th>
+                  <th>Special Semantics</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code class="code-highlight">/opt/linux-admin-monitoring/shared</code></td>
+                  <td><code>linuxadmin</code></td>
+                  <td><span class="badge badge-primary">sysadmins</span></td>
+                  <td><span class="perm-tag perm-sgid">rwxrwsr-x</span></td>
+                  <td><code>2775</code></td>
+                  <td><span class="chip chip-accent">SGID Set (Group Inherited)</span></td>
+                </tr>
+                <tr>
+                  <td><code class="code-highlight">/var/log/sysadmin</code></td>
+                  <td><code>root</code></td>
+                  <td><span class="badge badge-primary">sysadmins</span></td>
+                  <td><span class="perm-tag">rwxrwxr-x</span></td>
+                  <td><code>0775</code></td>
+                  <td>Centralized Audit Log Storage</td>
+                </tr>
+                <tr>
+                  <td><code class="code-highlight">/opt/linux-admin-monitoring/backups</code></td>
+                  <td><code>linuxadmin</code></td>
+                  <td><span class="badge badge-primary">sysadmins</span></td>
+                  <td><span class="perm-tag perm-strict">rwxr-x---</span></td>
+                  <td><code>0750</code></td>
+                  <td>Restricted Backup Archive Vault</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Educational Explanation: Why SGID 2775 Matters -->
+        <div class="grid-two-column">
+          <div class="glass-card">
+            <h4 class="card-title text-accent">How the SGID (Set-GID) Bit Operates</h4>
+            <p class="text-sm mt-2">
+              In standard Linux directories, when a user creates a new file, the file's group ownership defaults to that user's <strong>primary group</strong>. In multi-user collaborative directories, this breaks permissions when users from different groups collaborate.
+            </p>
+            <div class="diagram-box mt-3">
+              <div class="diagram-step">
+                <span class="step-num">1</span>
+                <span><code>chmod 2775 /opt/.../shared</code> applies special octal bit <strong>2</strong> (SGID)</span>
+              </div>
+              <div class="diagram-step">
+                <span class="step-num">2</span>
+                <span>User <code>devuser</code> writes <code>build_artifact.tar</code> into shared directory</span>
+              </div>
+              <div class="diagram-step">
+                <span class="step-num">3</span>
+                <span>Kernel forces group ownership to <strong>sysadmins</strong> instead of <code>devuser</code>!</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <h4 class="card-title text-info">SSH Permission Security Standards</h4>
+            <p class="text-sm mt-2">
+              OpenSSH strictly refuses key authentication if permissions on the key directory or authorized_keys file are too permissive:
+            </p>
+            <ul class="styled-list mt-3">
+              <li><code>chmod 0700 ~/.ssh</code> &rarr; <code>drwx------</code> (Only key owner has read/write/traverse access)</li>
+              <li><code>chmod 0600 ~/.ssh/authorized_keys</code> &rarr; <code>-rw-------</code> (No group or other write access)</li>
+              <li><code>chmod 0600 ~/.ssh/id_ed25519</code> &rarr; <code>-rw-------</code> (Strictly protected private key)</li>
+              <li><code>chmod 0644 ~/.ssh/id_ed25519.pub</code> &rarr; <code>-rw-r--r--</code> (Public key readable)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           TAB 4: MONITORING & PROMETHEUS ALERTS
+      ==================================================================== -->
+      <section class="tab-pane" id="tab-monitoring">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Prometheus Metric Scrapes & Alert Rules</h1>
+            <p class="page-subtitle">Target metrics, scrape intervals, and active rule threshold definitions</p>
+          </div>
+          <div class="header-actions">
+            <a href="http://localhost:9090" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" id="btn-open-prom">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+              </svg>
+              <span>Prometheus UI (:9090)</span>
+            </a>
+            <a href="http://localhost:3000" target="_blank" rel="noopener" class="btn btn-primary btn-sm" id="btn-open-graf">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+              </svg>
+              <span>Grafana Dashboard (:3000)</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Prometheus Scrape Targets -->
+        <div class="glass-card mb-4">
+          <div class="card-title-row">
+            <div>
+              <h3 class="card-title">Configured Scrape Targets (monitoring/prometheus/prometheus.yml)</h3>
+              <p class="card-subtitle">Global scrape_interval: 15s | evaluation_interval: 15s</p>
+            </div>
+            <span class="badge badge-success">3 Targets Ingesting</span>
+          </div>
+
+          <div class="targets-grid">
+            <div class="target-card">
+              <div class="target-header">
+                <span class="target-name">node-exporter</span>
+                <span class="chip chip-ok">UP (15s)</span>
+              </div>
+              <div class="target-url">http://node-exporter:9100/metrics</div>
+              <div class="target-meta">Linux host kernel, CPU, memory, filesystem, network</div>
+            </div>
+
+            <div class="target-card">
+              <div class="target-header">
+                <span class="target-name">prometheus</span>
+                <span class="chip chip-ok">UP (15s)</span>
+              </div>
+              <div class="target-url">http://localhost:9090/metrics</div>
+              <div class="target-meta">TSDB ingestion rate, scrape durations, storage retention</div>
+            </div>
+
+            <div class="target-card">
+              <div class="target-header">
+                <span class="target-name">alertmanager</span>
+                <span class="chip chip-ok">UP (15s)</span>
+              </div>
+              <div class="target-url">http://alertmanager:9093/metrics</div>
+              <div class="target-meta">Alert notification pipeline, grouping, and dispatch rate</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alert Rules Table -->
+        <div class="glass-card">
+          <div class="card-title-row">
+            <div>
+              <h3 class="card-title">Prometheus Alert Rules (monitoring/prometheus/rules/alerts.yml)</h3>
+              <p class="card-subtitle">Validated via <code>promtool check rules alerts.yml</code> in CI/CD pipeline</p>
+            </div>
+            <span class="badge badge-accent">6 Rules Active</span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Alert Name</th>
+                  <th>Severity</th>
+                  <th>PromQL Expression</th>
+                  <th>Duration</th>
+                  <th>Summary & Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code class="code-highlight">HighCPUUsage</code></td>
+                  <td><span class="badge badge-warning">warning</span></td>
+                  <td><code>100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) &gt; 85</code></td>
+                  <td>2m</td>
+                  <td>CPU utilization exceeded 85% for 2 minutes</td>
+                </tr>
+                <tr>
+                  <td><code class="code-highlight">HighMemoryUsage</code></td>
+                  <td><span class="badge badge-warning">warning</span></td>
+                  <td><code>(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 &gt; 85</code></td>
+                  <td>2m</td>
+                  <td>Memory consumption above 85% capacity</td>
+                </tr>
+                <tr>
+                  <td><code class="code-highlight">HighDiskUsage</code></td>
+                  <td><span class="badge badge-danger">critical</span></td>
+                  <td><code>(1 - (node_filesystem_avail_bytes / node_filesystem_size_bytes)) * 100 &gt; 80</code></td>
+                  <td>5m</td>
+                  <td>Root filesystem partition above 80% capacity</td>
+                </tr>
+                <tr>
+                  <td><code class="code-highlight">DiskWillFillIn4Hours</code></td>
+                  <td><span class="badge badge-warning">warning</span></td>
+                  <td><code>predict_linear(node_filesystem_avail_bytes[1h], 4 * 3600) &lt; 0</code></td>
+                  <td>15m</td>
+                  <td>Predictive linear regression indicates disk full in 4h</td>
+                </tr>
+                <tr>
+                  <td><code class="code-highlight">SystemLoadHigh</code></td>
+                  <td><span class="badge badge-warning">warning</span></td>
+                  <td><code>node_load1 &gt; (count by (instance) (node_cpu_seconds_total{mode="idle"}) * 2)</code></td>
+                  <td>3m</td>
+                  <td>1-min load average exceeds 2x CPU core count</td>
+                </tr>
+                <tr>
+                  <td><code class="code-highlight">NodeExporterDown</code></td>
+                  <td><span class="badge badge-danger">critical</span></td>
+                  <td><code>up{job="node-exporter"} == 0</code></td>
+                  <td>1m</td>
+                  <td>Node exporter endpoint unreachable for &gt; 60 seconds</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           TAB 5: DOCKER CONTAINER ORCHESTRATION
+      ==================================================================== -->
+      <section class="tab-pane" id="tab-docker">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Docker Compose Infrastructure Services</h1>
+            <p class="page-subtitle">Containerized microservices operating on isolated bridge network <code>linux_admin_monitoring_network</code></p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary btn-sm" id="btn-docker-compose-config">
+              <span>Validate Compose</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="containers-grid">
+          <!-- Prometheus Container -->
+          <div class="container-card">
+            <div class="container-header">
+              <div>
+                <h4 class="container-name">prometheus</h4>
+                <div class="container-image">prom/prometheus:v2.51.0</div>
+              </div>
+              <span class="chip chip-ok">running</span>
+            </div>
+            <div class="container-meta-list">
+              <div class="meta-row"><span>Port Mapping:</span> <code>0.0.0.0:9090 &rarr; 9090/tcp</code></div>
+              <div class="meta-row"><span>Health Check:</span> <code>wget http://localhost:9090/-/healthy</code></div>
+              <div class="meta-row"><span>Storage:</span> <code>linux_admin_prometheus_data (15d retention)</code></div>
+              <div class="meta-row"><span>Restart:</span> <code>unless-stopped</code></div>
+            </div>
+            <div class="container-footer">
+              <a href="http://localhost:9090" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">Open Endpoint</a>
+            </div>
+          </div>
+
+          <!-- Node Exporter Container -->
+          <div class="container-card">
+            <div class="container-header">
+              <div>
+                <h4 class="container-name">node-exporter</h4>
+                <div class="container-image">prom/node-exporter:v1.7.0</div>
+              </div>
+              <span class="chip chip-ok">running</span>
+            </div>
+            <div class="container-meta-list">
+              <div class="meta-row"><span>Port Mapping:</span> <code>0.0.0.0:9100 &rarr; 9100/tcp</code></div>
+              <div class="meta-row"><span>Host Volumes:</span> <code>/proc &rarr; /host/proc:ro, /sys &rarr; /host/sys:ro</code></div>
+              <div class="meta-row"><span>Rootfs Mount:</span> <code>/ &rarr; /rootfs:ro</code></div>
+              <div class="meta-row"><span>Excluded FS:</span> <code>sys|proc|dev|host|etc</code></div>
+            </div>
+            <div class="container-footer">
+              <a href="http://localhost:9100/metrics" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">Inspect /metrics</a>
+            </div>
+          </div>
+
+          <!-- Grafana Container -->
+          <div class="container-card">
+            <div class="container-header">
+              <div>
+                <h4 class="container-name">grafana</h4>
+                <div class="container-image">grafana/grafana-oss:10.4.0</div>
+              </div>
+              <span class="chip chip-ok">running</span>
+            </div>
+            <div class="container-meta-list">
+              <div class="meta-row"><span>Port Mapping:</span> <code>0.0.0.0:3000 &rarr; 3000/tcp</code></div>
+              <div class="meta-row"><span>Credentials:</span> <code>admin / admin (Auto-Provisioned)</code></div>
+              <div class="meta-row"><span>Default Dashboard:</span> <code>system_dashboard.json (Auto-Loaded)</code></div>
+              <div class="meta-row"><span>Storage:</span> <code>linux_admin_grafana_data</code></div>
+            </div>
+            <div class="container-footer">
+              <a href="http://localhost:3000" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">Open Console</a>
+            </div>
+          </div>
+
+          <!-- Alertmanager Container -->
+          <div class="container-card">
+            <div class="container-header">
+              <div>
+                <h4 class="container-name">alertmanager</h4>
+                <div class="container-image">prom/alertmanager:v0.27.0</div>
+              </div>
+              <span class="chip chip-ok">running</span>
+            </div>
+            <div class="container-meta-list">
+              <div class="meta-row"><span>Port Mapping:</span> <code>0.0.0.0:9093 &rarr; 9093/tcp</code></div>
+              <div class="meta-row"><span>Health Check:</span> <code>wget http://localhost:9093/-/healthy</code></div>
+              <div class="meta-row"><span>Grouping:</span> <code>['alertname', 'cluster', 'service']</code></div>
+              <div class="meta-row"><span>Storage:</span> <code>linux_admin_alertmanager_data</code></div>
+            </div>
+            <div class="container-footer">
+              <a href="http://localhost:9093" target="_blank" rel="noopener" class="btn btn-ghost btn-xs">Open UI</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           TAB 6: BACKUPS & INTEGRITY VAULT
+      ==================================================================== -->
+      <section class="tab-pane" id="tab-backups">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Automated Backup Archives & SHA-256 Vault</h1>
+            <p class="page-subtitle">Tarball packaging, cryptographic checksumming, SSH key exclusion, and generation pruning</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btn-create-backup">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Create New Backup</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card mb-4">
+          <div class="card-title-row">
+            <div>
+              <h3 class="card-title">Stored Backup Archives (backups/)</h3>
+              <p class="card-subtitle">Retention policy: Keeps newest 5 archives; automatically prunes older generations</p>
+            </div>
+            <span class="badge badge-info">3 Backups Stored</span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Archive Filename</th>
+                  <th>Created Timestamp</th>
+                  <th>Archive Size</th>
+                  <th>SHA-256 Checksum Verification</th>
+                  <th>Security Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="backups-tbody">
+                <tr>
+                  <td><code>backup-2026-08-30-161450.tar.gz</code></td>
+                  <td>2026-08-30 16:14:50</td>
+                  <td>51.8 KB</td>
+                  <td><span class="badge badge-success">✓ Verified Valid</span></td>
+                  <td><span class="chip chip-ok">Keys Excluded</span></td>
+                  <td><button class="btn btn-secondary btn-xs btn-verify-archive" data-archive="backup-2026-08-30-161450.tar.gz">Verify Digest</button></td>
+                </tr>
+                <tr>
+                  <td><code>backup-2026-08-30-145330.tar.gz</code></td>
+                  <td>2026-08-30 14:53:30</td>
+                  <td>13.9 KB</td>
+                  <td><span class="badge badge-success">✓ Verified Valid</span></td>
+                  <td><span class="chip chip-ok">Keys Excluded</span></td>
+                  <td><button class="btn btn-secondary btn-xs btn-verify-archive" data-archive="backup-2026-08-30-145330.tar.gz">Verify Digest</button></td>
+                </tr>
+                <tr>
+                  <td><code>backup-2026-08-30-145240.tar.gz</code></td>
+                  <td>2026-08-30 14:52:40</td>
+                  <td>13.9 KB</td>
+                  <td><span class="badge badge-success">✓ Verified Valid</span></td>
+                  <td><span class="chip chip-ok">Keys Excluded</span></td>
+                  <td><button class="btn btn-secondary btn-xs btn-verify-archive" data-archive="backup-2026-08-30-145240.tar.gz">Verify Digest</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Verification Terminal Box -->
+        <div class="glass-card">
+          <h4 class="card-title">Cryptographic Integrity Command Reference</h4>
+          <div class="code-preview-box mt-3">
+            <pre><code># Create archive and compute SHA-256 digest:
+./scripts/backup.sh
+
+# Verify archive integrity against stored checksum file:
+./scripts/backup.sh --verify backups/backup-2026-08-30-161450.tar.gz
+
+# Standard Linux sha256sum verification command:
+sha256sum -c backups/backup-2026-08-30-161450.tar.gz.sha256
+# Output: backups/backup-2026-08-30-161450.tar.gz: OK</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           TAB 7: DOCUMENTATION & RUNBOOKS
+      ==================================================================== -->
+      <section class="tab-pane" id="tab-docs">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Comprehensive Engineering Runbooks & Documentation</h1>
+            <p class="page-subtitle">Browse all 11 technical guides and architectural blueprints directly in the console</p>
+          </div>
+        </div>
+
+        <div class="docs-browser-layout">
+          <!-- Docs Navigation Sub-menu -->
+          <div class="docs-sidebar">
+            <div class="docs-sidebar-title">TECHNICAL GUIDES</div>
+            <button class="doc-nav-item active" data-doc="architecture.md">1. Architecture Blueprint</button>
+            <button class="doc-nav-item" data-doc="installation.md">2. Installation & Setup</button>
+            <button class="doc-nav-item" data-doc="linux-admin-guide.md">3. Linux Administration Guide</button>
+            <button class="doc-nav-item" data-doc="ssh-guide.md">4. SSH Security & ED25519</button>
+            <button class="doc-nav-item" data-doc="monitoring-guide.md">5. Observability & PromQL</button>
+            <button class="doc-nav-item" data-doc="docker-guide.md">6. Docker Orchestration</button>
+            <button class="doc-nav-item" data-doc="ci-cd-guide.md">7. CI/CD & GitHub Actions</button>
+            <button class="doc-nav-item" data-doc="troubleshooting.md">8. Operational Troubleshooting</button>
+            <button class="doc-nav-item" data-doc="interview-demo.md">9. Live Interview Demo (10 min)</button>
+            <button class="doc-nav-item" data-doc="commands-cheatsheet.md">10. Command Cheatsheet</button>
+            <button class="doc-nav-item" data-doc="interview-questions.md">11. 30 Technical Interview Q&A</button>
+          </div>
+
+          <!-- Document Viewer Window -->
+          <div class="docs-content-view glass-card" id="doc-content-viewer">
+            <div class="doc-header-row">
+              <h2 class="doc-title" id="doc-active-title">System Architecture Blueprint</h2>
+              <span class="badge badge-accent" id="doc-active-filename">docs/architecture.md</span>
+            </div>
+            <div class="doc-body markdown-body" id="doc-active-body">
+              <!-- Rendered markdown content loaded dynamically via app.js -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           TAB 8: INTERVIEW DEMONSTRATION PLAYBOOK
+      ==================================================================== -->
+      <section class="tab-pane" id="tab-interview">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Live Interview Demonstration Script (5–10 Minutes)</h1>
+            <p class="page-subtitle">Walkthrough playbook designed for presenting to hiring managers, DevOps leads, and senior sysadmins</p>
+          </div>
+        </div>
+
+        <div class="interview-timeline">
+          <div class="timeline-card">
+            <div class="timeline-time">0:00 - 1:00</div>
+            <div class="timeline-content">
+              <h4 class="timeline-title">1. Introduction & Problem Statement</h4>
+              <p class="timeline-dialogue">
+                <em>"I built this automated Linux server provisioning and infrastructure monitoring platform to solve the challenges of manual server setup, unstandardized user permissions, and blind spots in infrastructure telemetry. The platform brings together declarative Bash automation, hardened SSH administration, and a containerized Prometheus/Grafana observability stack validated through a multi-stage GitHub Actions CI/CD pipeline."</em>
+              </p>
+              <div class="timeline-actions">
+                <button class="btn btn-secondary btn-xs" onclick="switchTab('tab-overview')">Show Overview Dashboard</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-card">
+            <div class="timeline-time">1:00 - 2:30</div>
+            <div class="timeline-content">
+              <h4 class="timeline-title">2. Server Provisioning & Idempotency</h4>
+              <p class="timeline-dialogue">
+                <em>"Notice how our provisioning script is strictly idempotent: it tests existence before modifying state. It supports a --dry-run flag that verifies the declarative configuration without modifying anything, and logs all actions with ISO-8601 timestamps to logs/system.log."</em>
+              </p>
+              <div class="timeline-actions">
+                <button class="btn btn-secondary btn-xs" onclick="runPresetCommand('provision-dry')">Demonstrate ./scripts/provision.sh --dry-run</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-card">
+            <div class="timeline-time">2:30 - 3:30</div>
+            <div class="timeline-content">
+              <h4 class="timeline-title">3. Users, Groups & SGID 2775 Permission Bit</h4>
+              <p class="timeline-dialogue">
+                <em>"Notice the 2775 permission mode on /opt/linux-admin-monitoring/shared. The 's' bit indicates Set-GID (SGID). Any file created inside this directory by any user automatically inherits the sysadmins group, solving collaborative permission friction in production teams."</em>
+              </p>
+              <div class="timeline-actions">
+                <button class="btn btn-secondary btn-xs" onclick="switchTab('tab-rbac')">Show RBAC Explorer</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-card">
+            <div class="timeline-time">3:30 - 5:00</div>
+            <div class="timeline-content">
+              <h4 class="timeline-title">4. OpenSSH Hardening & ED25519 Cryptography</h4>
+              <p class="timeline-dialogue">
+                <em>"We hardened sshd with PermitRootLogin no, MaxAuthTries 3, PubkeyAuthentication yes, and enforce modern ED25519 elliptic-curve keys. In WSL2, our script automatically handles systemd and init.d fallback gracefully."</em>
+              </p>
+              <div class="timeline-actions">
+                <button class="btn btn-secondary btn-xs" onclick="runPresetCommand('ssh-check')">Run ssh-setup.sh --check</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-card">
+            <div class="timeline-time">5:00 - 6:30</div>
+            <div class="timeline-content">
+              <h4 class="timeline-title">5. System Telemetry & Checksummed Backups</h4>
+              <p class="timeline-dialogue">
+                <em>"Our diagnostic tool provides human-readable output and machine-readable JSON for monitoring pipelines, with non-zero exit codes on threshold breaches. Our backup tool packages configurations into tarballs, computes SHA-256 digests, and prunes older archives while protecting private keys."</em>
+              </p>
+              <div class="timeline-actions">
+                <button class="btn btn-secondary btn-xs" onclick="runPresetCommand('health')">Run health-check.sh</button>
+                <button class="btn btn-secondary btn-xs" onclick="runPresetCommand('backup')">Run backup.sh</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-card">
+            <div class="timeline-time">6:30 - 8:30</div>
+            <div class="timeline-content">
+              <h4 class="timeline-title">6. Containerized Observability (Prometheus + Grafana)</h4>
+              <p class="timeline-dialogue">
+                <em>"All metrics are scraped every 15 seconds by Prometheus from Node Exporter, evaluated against 6 alert rules, and visualized on our auto-provisioned Grafana dashboard with zero manual configuration required."</em>
+              </p>
+              <div class="timeline-actions">
+                <button class="btn btn-secondary btn-xs" onclick="switchTab('tab-monitoring')">Inspect Alert Rules</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-card">
+            <div class="timeline-time">8:30 - 10:00</div>
+            <div class="timeline-content">
+              <h4 class="timeline-title">7. Automated Test Suite & GitHub Actions CI/CD</h4>
+              <p class="timeline-dialogue">
+                <em>"Every commit triggers a multi-stage GitHub Actions pipeline that runs ShellCheck static analysis, promtool rule verification, and 29 automated test assertions across 4 test suites with a 100% pass rate."</em>
+              </p>
+              <div class="timeline-actions">
+                <button class="btn btn-primary btn-xs" onclick="runPresetCommand('tests')">Execute Complete Test Suite</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Notification Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="app.js"></script>
+</body>
+</html>

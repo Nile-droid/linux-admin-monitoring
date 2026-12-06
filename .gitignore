@@ -1,0 +1,73 @@
+# ==============================================================================
+# Git Ignore Rules - Linux Administration & Monitoring Project
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Security & Secret Protection (NEVER COMMIT SENSITIVE FILES)
+# ------------------------------------------------------------------------------
+*id_rsa*
+*id_ed25519*
+*id_ecdsa*
+*id_dsa*
+*.pem
+*.key
+*.pkcs12
+*.pfx
+*.crt
+*.csr
+known_hosts
+authorized_keys
+
+# Environment and Credential Files
+.env
+.env.*
+!.env.example
+*.env
+secrets/
+*.credentials
+passwords.txt
+
+# ------------------------------------------------------------------------------
+# System Logs & Runtime Artifacts
+# ------------------------------------------------------------------------------
+logs/*.log
+logs/*.log.*
+!logs/.gitkeep
+backups/*.tar.gz
+backups/*.sha256
+!backups/.gitkeep
+
+# ------------------------------------------------------------------------------
+# Operating System & Editor Artifacts
+# ------------------------------------------------------------------------------
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# VS Code / JetBrains / Editors
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+*.bak
+
+# ------------------------------------------------------------------------------
+# Docker Runtime Data (when stored locally)
+# ------------------------------------------------------------------------------
+.docker/
+docker-data/
+prometheus-data/
+grafana-data/
+alertmanager-data/

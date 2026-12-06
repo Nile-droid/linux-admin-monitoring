@@ -1,0 +1,22 @@
+# ==============================================================================
+# Git Attributes - Linux Administration & Monitoring Project
+# Enforce LF line endings for POSIX scripts and configuration files
+# ==============================================================================
+
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Shell scripts and configurations must always maintain LF line endings
+*.sh text eol=lf
+*.conf text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+Makefile text eol=lf
+LICENSE text eol=lf
+.gitignore text eol=lf
+.editorconfig text eol=lf

@@ -1,0 +1,51 @@
+# ==============================================================================
+# Prometheus Main Configuration
+# ==============================================================================
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+# Load alert rules once and periodically evaluate them according to evaluation_interval
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+# Scrape targets configuration
+scrape_configs:
+  # Self-monitoring
+  - job_name: prometheus
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - localhost:9090
+        labels:
+          environment: local-wsl
+          role: observability-server
+
+  # Host Linux System Metrics via Node Exporter
+  - job_name: node-exporter
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - node-exporter:9100
+        labels:
+          environment: local-wsl
+          role: linux-host
+          hostname: ubuntu-wsl
+
+  # Alertmanager Telemetry
+  - job_name: alertmanager
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - alertmanager:9093
+        labels:
+          environment: local-wsl
+          role: alert-router
